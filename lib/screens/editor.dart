@@ -72,7 +72,8 @@ class _EditorScreenState extends State<EditorScreen> {
     super.didChangeDependencies();
     // The keyboard takes room from the table, which can hide the set in hand.
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    if (keyboard > _keyboard) _showSelected();
+    // Not in a routine, where the keyboard may be for a field in the table.
+    if (keyboard > _keyboard && _mode != EditorMode.routine) _showSelected();
     _keyboard = keyboard;
   }
 

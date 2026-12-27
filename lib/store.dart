@@ -179,6 +179,17 @@ class Store extends ChangeNotifier {
   Future<int> addPlan() async {
     final json = await rootBundle.loadString('assets/plan.json');
     final have = {for (final r in routines) r.id};
+    // Just after a reinstall the list here can be empty while the server
+    // already has the routines, so ask it before writing over them.
+    try {
+      final stored = await _root
+          .collection('routines')
+          .get()
+          .timeout(const Duration(seconds: 5));
+      have.addAll(stored.docs.map((d) => d.id));
+    } catch (_) {
+      // Offline: go by what is here.
+    }
     final missing = [
       for (final r in planRoutines(json, _seeded))
         if (!have.contains(r.id)) r,
