@@ -33,16 +33,27 @@ BODYWEIGHT_IDS = {
     "Suspended_Push-Up",
 }
 ASSISTED_IDS = {"Band_Assisted_Pull-Up"}
+# Measured in seconds held, and in metres carried.
+TIMED_IDS = {"Plank", "Side_Bridge"}
+DISTANCE_IDS = {"Farmers_Walk"}
+RENAMES = {"Side_Bridge": "Side Plank"}
 
-# The upstream set has no machine-assisted movements.
+# Movements the upstream set lacks.
 EXTRA = [
-    ("Assisted_Pull-Up_Machine", "Assisted Pull-Up (Machine)", "lats"),
-    ("Assisted_Chin-Up_Machine", "Assisted Chin-Up (Machine)", "lats"),
-    ("Assisted_Dip_Machine", "Assisted Dip (Machine)", "triceps"),
+    ("Assisted_Pull-Up_Machine", "Assisted Pull-Up (Machine)", "lats", "machine", "assisted"),
+    ("Assisted_Chin-Up_Machine", "Assisted Chin-Up (Machine)", "lats", "machine", "assisted"),
+    ("Assisted_Dip_Machine", "Assisted Dip (Machine)", "triceps", "machine", "assisted"),
+    ("Dead_Hang", "Dead Hang", "forearms", "body only", "timed"),
+    ("Hanging_Knee_Raise", "Hanging Knee Raise", "abdominals", "body only", "bodyweight"),
+    ("Negative_Pull-Up", "Negative Pull-Up", "lats", "body only", "bodyweight"),
 ]
 
 
 def tracking_type(ex):
+    if ex["id"] in TIMED_IDS:
+        return "timed"
+    if ex["id"] in DISTANCE_IDS:
+        return "distance"
     if ex["id"] in ASSISTED_IDS:
         return "assisted"
     if ex["id"] in BODYWEIGHT_IDS or ex.get("equipment") == "body only":
@@ -55,7 +66,7 @@ def main():
     out = [
         {
             "id": ex["id"],
-            "name": ex["name"],
+            "name": RENAMES.get(ex["id"], ex["name"]),
             "muscle": ex["primaryMuscles"][0],
             "equipment": ex.get("equipment") or "other",
             "type": tracking_type(ex),
@@ -64,8 +75,8 @@ def main():
         if ex["category"] not in SKIP_CATEGORIES
     ]
     out += [
-        {"id": i, "name": n, "muscle": m, "equipment": "machine", "type": "assisted"}
-        for i, n, m in EXTRA
+        {"id": i, "name": n, "muscle": m, "equipment": e, "type": t}
+        for i, n, m, e, t in EXTRA
     ]
     out.sort(key=lambda e: e["name"].lower())
     target = pathlib.Path(__file__).resolve().parent.parent / "assets" / "exercises.json"

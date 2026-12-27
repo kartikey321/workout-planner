@@ -69,76 +69,94 @@ class WorkoutTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
+    final colors = Theme.of(context).colorScheme;
     final draft = store.draft;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
         if (draft != null)
-          Card(
-            color: Theme.of(context).colorScheme.primaryContainer,
-            child: ListTile(
-              title: Text('${draft.name} in progress'),
-              subtitle: const Text('Tap to resume'),
-              trailing: const Icon(Icons.play_arrow),
-              onTap: () => _open(context, EditorMode.active, draft),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Material(
+              color: colors.primary.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                title: Text('${draft.name} in progress'),
+                subtitle: const Text('Tap to resume'),
+                trailing: Icon(Icons.play_arrow, color: colors.primary),
+                onTap: () => _open(context, EditorMode.active, draft),
+              ),
             ),
           ),
-        const SizedBox(height: 8),
-        FilledButton.icon(
-          onPressed: () => _start(context),
-          icon: const Icon(Icons.add),
-          label: const Text('Start empty workout'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+            onPressed: () => _start(context),
+            child: const Text('Start empty workout'),
+          ),
         ),
-        const SizedBox(height: 24),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Routines',
-                style: Theme.of(context).textTheme.titleLarge,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 24, 8, 0),
+          child: Row(
+            children: [
+              const Expanded(child: SectionTitle('Routines')),
+              TextButton(
+                onPressed: () => _editRoutine(context),
+                child: const Text('New routine'),
               ),
-            ),
-            TextButton.icon(
-              onPressed: () => _editRoutine(context),
-              icon: const Icon(Icons.add),
-              label: const Text('New routine'),
-            ),
-          ],
+            ],
+          ),
         ),
-        if (store.routines.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('No routines yet.'),
-          ),
-        for (final routine in store.routines)
-          Card(
-            child: ListTile(
-              title: Text(routine.name),
-              subtitle: Text(
-                routine.exercises.map((e) => e.name).join(', '),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              onTap: () => _start(context, routine: routine),
-              trailing: PopupMenuButton<String>(
-                onSelected: (v) async {
-                  if (v == 'edit') {
-                    await _editRoutine(context, routine);
-                  } else if (await confirm(
-                    context,
-                    'Delete ${routine.name}?',
-                    'Past workouts are kept.',
-                  )) {
-                    store.deleteRoutine(routine);
-                  }
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Edit')),
-                  PopupMenuItem(value: 'delete', child: Text('Delete')),
-                ],
-              ),
+        if (store.routines.isEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              'No routines yet.',
+              style: TextStyle(color: colors.onSurfaceVariant),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: OutlinedButton(
+              onPressed: () => addPlan(context),
+              child: const Text('Add my plan'),
+            ),
+          ),
+        ],
+        for (final routine in store.routines) ...[
+          ListTile(
+            title: Text(routine.name),
+            subtitle: Text(
+              routine.exercises.map((e) => e.name).join(', '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: colors.onSurfaceVariant),
+            ),
+            onTap: () => _start(context, routine: routine),
+            trailing: PopupMenuButton<String>(
+              onSelected: (v) async {
+                if (v == 'edit') {
+                  await _editRoutine(context, routine);
+                } else if (await confirm(
+                  context,
+                  'Delete ${routine.name}?',
+                  'Past workouts are kept.',
+                )) {
+                  store.deleteRoutine(routine);
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('Edit')),
+                PopupMenuItem(value: 'delete', child: Text('Delete')),
+              ],
+            ),
+          ),
+          const Divider(indent: 16, endIndent: 16),
+        ],
       ],
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../main.dart';
 import '../models.dart';
 import '../stats.dart';
 
@@ -39,15 +40,44 @@ String setLabel(TrackingType type, SetEntry set) {
     TrackingType.weighted => '${number(kg ?? 0)} kg × $reps',
     TrackingType.bodyweight =>
       (kg ?? 0) > 0 ? '+${number(kg!)} kg × $reps' : '$reps reps',
-    TrackingType.assisted => '−${number(kg ?? 0)} kg × $reps',
+    // A band gives help that has no number.
+    TrackingType.assisted =>
+      kg == null ? '$reps reps' : '−${number(kg)} kg × $reps',
+    TrackingType.timed => '${set.seconds ?? 0} s',
+    TrackingType.distance =>
+      '${number(kg ?? 0)} kg × ${number(set.meters ?? 0)} m',
   };
 }
 
 String kgHeader(TrackingType type) => switch (type) {
-  TrackingType.weighted => 'KG',
-  TrackingType.bodyweight => '+KG',
-  TrackingType.assisted => 'ASSIST KG',
+  TrackingType.weighted => 'kg',
+  TrackingType.bodyweight => '+ kg',
+  TrackingType.assisted => 'Assist kg',
+  TrackingType.timed => '',
+  TrackingType.distance => 'kg',
 };
+
+/// The heading over what a set is counted in.
+String amountHeader(TrackingType type) => switch (type) {
+  TrackingType.timed => 'Sec',
+  TrackingType.distance => 'm',
+  _ => 'Reps',
+};
+
+/// Adds the starting routines and says what happened.
+Future<void> addPlan(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final added = await StoreScope.read(context).addPlan();
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        added == 0
+            ? 'Your plan is already in Routines.'
+            : 'Added $added ${added == 1 ? 'routine' : 'routines'}.',
+      ),
+    ),
+  );
+}
 
 Future<bool> confirm(
   BuildContext context,
@@ -75,6 +105,24 @@ Future<bool> confirm(
   return ok ?? false;
 }
 
+/// The teal heading over a group of rows.
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      text,
+      style: theme.textTheme.titleMedium?.copyWith(
+        color: theme.colorScheme.primary,
+      ),
+    );
+  }
+}
+
 /// A compact numeric input that follows [value] when it changes from outside.
 class NumberField extends StatefulWidget {
   const NumberField({
@@ -84,6 +132,9 @@ class NumberField extends StatefulWidget {
     this.decimal = true,
     this.label,
     this.hint,
+    this.style,
+    this.decoration,
+    this.selectOnTap = false,
   });
 
   final double? value;
@@ -91,6 +142,13 @@ class NumberField extends StatefulWidget {
   final bool decimal;
   final String? label;
   final String? hint;
+  final TextStyle? style;
+
+  /// Replaces the default decoration, including [label] and [hint].
+  final InputDecoration? decoration;
+
+  /// Selects the whole number on tap, so typing replaces it.
+  final bool selectOnTap;
 
   @override
   State<NumberField> createState() => _NumberFieldState();
@@ -107,7 +165,11 @@ class _NumberFieldState extends State<NumberField> {
   void didUpdateWidget(NumberField old) {
     super.didUpdateWidget(old);
     if (_parse(_controller.text) != widget.value) {
-      _controller.text = _format(widget.value);
+      final text = _format(widget.value);
+      _controller.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
     }
   }
 
@@ -122,17 +184,26 @@ class _NumberFieldState extends State<NumberField> {
     return TextField(
       controller: _controller,
       textAlign: TextAlign.center,
+      style: widget.style,
+      onTap: widget.selectOnTap
+          ? () => _controller.selection = TextSelection(
+              baseOffset: 0,
+              extentOffset: _controller.text.length,
+            )
+          : null,
       keyboardType: TextInputType.numberWithOptions(decimal: widget.decimal),
       inputFormatters: [
         FilteringTextInputFormatter.allow(
           widget.decimal ? RegExp(r'[0-9.,]') : RegExp(r'[0-9]'),
         ),
       ],
-      decoration: InputDecoration(
-        isDense: true,
-        labelText: widget.label,
-        hintText: widget.hint,
-      ),
+      decoration:
+          widget.decoration ??
+          InputDecoration(
+            isDense: true,
+            labelText: widget.label,
+            hintText: widget.hint,
+          ),
       onChanged: (text) => widget.onChanged(_parse(text)),
     );
   }

@@ -10,6 +10,7 @@ import 'models.dart';
 import 'screens/home.dart';
 import 'screens/sign_in.dart';
 import 'store.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -77,11 +78,8 @@ class _WorkoutAppState extends State<WorkoutApp> {
         return MaterialApp(
           key: ValueKey(store?.uid),
           title: 'Workout',
-          theme: ThemeData(colorSchemeSeed: Colors.teal),
-          darkTheme: ThemeData(
-            colorSchemeSeed: Colors.teal,
-            brightness: Brightness.dark,
-          ),
+          theme: appTheme(Brightness.light),
+          darkTheme: appTheme(Brightness.dark),
           builder: (context, child) =>
               store == null ? child! : StoreScope(store: store, child: child!),
           home: store == null ? const SignInScreen() : const HomeScreen(),

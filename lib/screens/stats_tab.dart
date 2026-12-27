@@ -20,6 +20,7 @@ class _StatsTabState extends State<StatsTab> {
   Widget build(BuildContext context) {
     final workouts = StoreScope.of(context).workouts;
     final theme = Theme.of(context);
+    final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
     final start = weekStart(DateTime.now())
         .subtract(Duration(days: 7 * _weeksAgo));
     final week = weeklyStats(workouts)[start] ?? WeekStats(start);
@@ -60,10 +61,9 @@ class _StatsTabState extends State<StatsTab> {
             ),
           ],
         ),
+        const SizedBox(height: 8),
         Wrap(
-          alignment: WrapAlignment.spaceAround,
-          spacing: 16,
-          runSpacing: 8,
+          runSpacing: 16,
           children: [
             _total('Workouts', '${week.workouts}'),
             _total('Hard sets', '${week.hardSets}'),
@@ -72,19 +72,23 @@ class _StatsTabState extends State<StatsTab> {
             _total('Time', '${week.time.inMinutes} min'),
           ],
         ),
-        const SizedBox(height: 24),
-        Text('Hard sets by muscle', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 16),
+        const Divider(),
+        const SizedBox(height: 16),
+        const SectionTitle('Hard sets by muscle'),
         const SizedBox(height: 8),
         for (final group in groups)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(
               children: [
                 SizedBox(width: 90, child: Text(group)),
                 Expanded(
                   child: LinearProgressIndicator(
                     value: (week.hardSetsByMuscle[group] ?? 0) / most,
-                    minHeight: 10,
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(4),
+                    backgroundColor: theme.colorScheme.surfaceContainerHigh,
                   ),
                 ),
                 SizedBox(
@@ -97,28 +101,58 @@ class _StatsTabState extends State<StatsTab> {
               ],
             ),
           ),
-        const SizedBox(height: 24),
-        Text('Records', style: theme.textTheme.titleLarge),
-        if (best.isEmpty) const Text('No working sets logged yet.'),
-        for (final r in best)
+        const SizedBox(height: 16),
+        const Divider(),
+        const SizedBox(height: 16),
+        const SectionTitle('Records'),
+        if (best.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text('No working sets logged yet.', style: muted),
+          ),
+        for (final r in best) ...[
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(r.name),
-            subtitle: Text(_describe(r)),
+            subtitle: Text(_describe(r), style: muted),
           ),
+          const Divider(),
+        ],
       ],
     );
   }
 
-  Widget _total(String label, String value) => Column(
-    children: [
-      Text(value, style: Theme.of(context).textTheme.headlineSmall),
-      Text(label),
-    ],
-  );
+  /// One of three figures in a row.
+  Widget _total(String label, String value) {
+    final theme = Theme.of(context);
+    return FractionallySizedBox(
+      widthFactor: 1 / 3,
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   String _describe(ExerciseRecords r) => [
-    if (r.type == TrackingType.assisted) ...[
+    if (r.type == TrackingType.timed)
+      'Longest ${r.maxSeconds ?? 0} s'
+    else if (r.type == TrackingType.distance) ...[
+      if (r.maxKg != null) 'Heaviest ${number(r.maxKg!)} kg',
+      'Farthest ${number(r.maxMeters ?? 0)} m',
+    ] else if (r.type == TrackingType.assisted) ...[
       if (r.minAssistKg != null)
         'Least assist ${number(r.minAssistKg!)} kg × ${r.repsAtMinAssist}',
       'Most reps ${r.maxReps}',

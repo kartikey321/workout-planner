@@ -15,17 +15,36 @@ class HistoryTab extends StatelessWidget {
     if (workouts.isEmpty) {
       return const Center(child: Text('Finished workouts appear here.'));
     }
-    return ListView.builder(
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return ListView.separated(
       itemCount: workouts.length,
+      separatorBuilder: (_, _) => const Divider(indent: 16, endIndent: 16),
       itemBuilder: (context, i) {
         final w = workouts[i];
         return ListTile(
-          title: Text('${w.name} · ${dayLabel(istDate(w.startedAt))}'),
-          subtitle: Text(
-            [
-              for (final e in w.exercises)
-                '${e.sets.where((s) => s.isHard).length} × ${e.name}',
-            ].join('\n'),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 4,
+          ),
+          title: Row(
+            children: [
+              Expanded(child: SectionTitle(w.name)),
+              const SizedBox(width: 8),
+              Text(dayLabel(istDate(w.startedAt)), style: muted),
+            ],
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              [
+                for (final e in w.exercises)
+                  '${e.sets.where((s) => s.isHard).length} × ${e.name}',
+              ].join('\n'),
+              style: muted,
+            ),
           ),
           onTap: () => Navigator.push<void>(
             context,

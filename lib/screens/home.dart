@@ -73,8 +73,13 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Text(_titles[_tab]),
         actions: [
           PopupMenuButton<String>(
-            onSelected: (v) => v == 'export' ? _export() : _signOut(),
+            onSelected: (v) => switch (v) {
+              'plan' => addPlan(context),
+              'export' => _export(),
+              _ => _signOut(),
+            },
             itemBuilder: (_) => const [
+              PopupMenuItem(value: 'plan', child: Text('Add my plan')),
               PopupMenuItem(value: 'export', child: Text('Export JSON')),
               PopupMenuItem(value: 'signOut', child: Text('Sign out')),
             ],
@@ -109,19 +114,31 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.fitness_center),
-            label: 'Workout',
-          ),
-          NavigationDestination(icon: Icon(Icons.history), label: 'History'),
-          NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Stats'),
-          NavigationDestination(
-            icon: Icon(Icons.monitor_weight_outlined),
-            label: 'Body',
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Divider(),
+          NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() => _tab = i),
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.fitness_center),
+                label: 'Workout',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.history),
+                label: 'History',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.bar_chart),
+                label: 'Stats',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.monitor_weight_outlined),
+                label: 'Body',
+              ),
+            ],
           ),
         ],
       ),

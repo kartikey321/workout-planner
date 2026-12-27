@@ -77,7 +77,9 @@ class _ExercisePickerState extends State<ExercisePicker> {
             ),
           ),
           Expanded(
-            child: ListView.builder(
+            child: ListView.separated(
+              separatorBuilder: (_, _) =>
+                  const Divider(indent: 16, endIndent: 16),
               itemCount: matches.length,
               itemBuilder: (context, i) {
                 final e = matches[i];
@@ -86,6 +88,9 @@ class _ExercisePickerState extends State<ExercisePicker> {
                   title: Text(e.name),
                   subtitle: Text(
                     '${muscleGroup(e.muscle)} · ${e.equipment} · ${e.type.name}',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   trailing: last == null ? null : const Icon(Icons.history),
                   onTap: () => Navigator.pop(context, e),

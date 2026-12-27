@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workout/models.dart';
+import 'package:workout/plan.dart';
 import 'package:workout/stats.dart';
 
 Workout workout(
@@ -172,5 +176,140 @@ void main() {
     expect(back.startedAt.isAtSameMomentAs(w.startedAt), isTrue);
     expect(back.exercises.single.sets.single.done, isTrue);
     expect(back.exercises.single.sets.single.kg, 72.5);
+  });
+
+  group('next open set', () {
+    List<ExerciseBlock> blocks(List<bool> first, List<bool> second) => [
+      for (final done in [first, second])
+        ExerciseBlock(
+          exerciseId: 'bench',
+          name: 'Bench',
+          type: TrackingType.weighted,
+          muscle: 'chest',
+          sets: [for (final d in done) SetEntry(done: d)],
+        ),
+    ];
+
+    test('moves forward into the next exercise', () {
+      final b = blocks([true, true], [false, false]);
+      expect(nextOpenSet(b, b[0].sets[1]), same(b[1].sets[0]));
+    });
+
+    test('wraps round to a set skipped earlier', () {
+      final b = blocks([false, true], [true, true]);
+      expect(nextOpenSet(b, b[1].sets[1]), same(b[0].sets[0]));
+    });
+
+    test('starts at the top, and is null once every set is ticked', () {
+      final b = blocks([true, false], [false]);
+      expect(nextOpenSet(b, null), same(b[0].sets[1]));
+      expect(nextOpenSet(blocks([true], [true]), null), isNull);
+      expect(nextOpenSet([], null), isNull);
+    });
+  });
+
+  group('timed and carried sets', () {
+    final hold = SetEntry(seconds: 40, done: true);
+    final carry = SetEntry(kg: 20, meters: 30, done: true);
+    final workouts = [
+      workout(
+        'a',
+        ist(2026, 8, 3),
+        [hold],
+        type: TrackingType.timed,
+        exerciseId: 'plank',
+        muscle: 'abdominals',
+      ),
+      workout(
+        'b',
+        ist(2026, 8, 4),
+        [carry],
+        type: TrackingType.distance,
+        exerciseId: 'carry',
+        muscle: 'forearms',
+      ),
+    ];
+
+    test('count as hard sets but add no reps or volume', () {
+      final week = weeklyStats(workouts).values.single;
+      expect(week.hardSets, 2);
+      expect(week.reps, 0);
+      expect(week.volumeKg, 0);
+      expect(week.hardSetsByMuscle, {'Abs': 1, 'Forearms': 1});
+    });
+
+    test('keep their own records', () {
+      final best = records(workouts);
+      expect(best['plank']!.maxSeconds, 40);
+      expect(best['plank']!.maxReps, isNull);
+      expect(best['carry']!.maxMeters, 30);
+      expect(best['carry']!.maxKg, 20);
+    });
+
+    test('survive being stored and read back', () {
+      final block = ExerciseBlock(
+        exerciseId: 'plank',
+        name: 'Plank',
+        type: TrackingType.timed,
+        muscle: 'abdominals',
+        sets: [hold, carry],
+        target: '3 × 40 s',
+      );
+      final back = ExerciseBlock.fromMap(block.copy().toMap(withDone: true));
+      expect(back.type, TrackingType.timed);
+      expect(back.target, '3 × 40 s');
+      expect(back.sets[0].seconds, 40);
+      expect(back.sets[1].meters, 30);
+      expect(back.sets[0].amount(back.type), 40);
+    });
+  });
+
+  test('the bundled plan only uses exercises that exist', () {
+    final exercises = [
+      for (final m in jsonDecode(
+        File('assets/exercises.json').readAsStringSync(),
+      ) as List)
+        Exercise.fromMap(m as Map<String, dynamic>),
+    ];
+    final plan = planRoutines(
+      File('assets/plan.json').readAsStringSync(),
+      exercises,
+    );
+    expect(plan.map((r) => r.name), ['Push', 'Pull', 'Legs']);
+    final push = plan.first.exercises;
+    expect(push.first.sets.length, 3);
+    final plank = push.firstWhere((e) => e.exerciseId == 'Plank');
+    expect(plank.type, TrackingType.timed);
+    expect(plank.target, contains('40 s'));
+  });
+
+  group('suggested values', () {
+    final sets = [
+      SetEntry(warmup: true, kg: 40, reps: 10),
+      SetEntry(kg: 60, reps: 8),
+      SetEntry(),
+    ];
+
+    test('come from the set above of the same kind', () {
+      final s = suggestion(sets, 2, null);
+      expect((s.kg, s.reps), (60, 8));
+    });
+
+    test('prefer last time, field by field', () {
+      final s = suggestion(sets, 2, SetEntry(reps: 6));
+      expect((s.kg, s.reps), (60, 6));
+    });
+
+    test('do not take a warm-up as a working set', () {
+      final s = suggestion([sets.first, SetEntry()], 1, null);
+      expect(s.kg, isNull);
+    });
+  });
+
+  test('the target hold is read from a routine target', () {
+    expect(targetSeconds('Core · 3 × 40 s · rest 1 min'), 40);
+    expect(targetSeconds('2 × 25 s each side · rest 1 min'), 25);
+    expect(targetSeconds('3 × 12–15 · rest 60–90 s'), isNull);
+    expect(targetSeconds(null), isNull);
   });
 }

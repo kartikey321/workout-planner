@@ -146,8 +146,10 @@ class _BodyTabState extends State<BodyTab> {
             ],
           ),
           const SizedBox(height: 12),
-          for (final e in store.body.reversed)
+          const Divider(),
+          for (final e in store.body.reversed) ...[
             ListTile(
+              contentPadding: const EdgeInsets.only(left: 4),
               title: Text(dayLabel(parseDateKey(e.date))),
               subtitle: Text(
                 [
@@ -156,6 +158,7 @@ class _BodyTabState extends State<BodyTab> {
                     '7-day avg ${average[e.date]!.toStringAsFixed(1)}',
                   if (e.waistCm != null) 'waist ${number(e.waistCm!)} cm',
                 ].join(' · '),
+                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
               ),
               onTap: () => _edit(e),
               trailing: IconButton(
@@ -172,6 +175,8 @@ class _BodyTabState extends State<BodyTab> {
                 },
               ),
             ),
+            const Divider(),
+          ],
         ],
       ),
     );
@@ -182,7 +187,7 @@ class _BodyTabState extends State<BodyTab> {
     children: [
       Icon(Icons.circle, size: 10, color: color),
       const SizedBox(width: 4),
-      Text(label),
+      Text(label, style: Theme.of(context).textTheme.bodySmall),
     ],
   );
 }

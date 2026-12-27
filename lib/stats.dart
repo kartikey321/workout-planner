@@ -52,9 +52,15 @@ Map<DateTime, WeekStats> weeklyStats(Iterable<Workout> workouts) {
     for (final block in w.exercises) {
       for (final set in block.sets.where((s) => s.isHard)) {
         week.hardSets++;
-        week.reps += set.reps!;
-        if (block.type != TrackingType.assisted) {
-          week.volumeKg += (set.kg ?? 0) * set.reps!;
+        // Timed and carried sets have no reps, so they add neither.
+        if (block.type == TrackingType.timed ||
+            block.type == TrackingType.distance) {
+          // Counted as a hard set only.
+        } else {
+          week.reps += set.reps ?? 0;
+          if (block.type != TrackingType.assisted) {
+            week.volumeKg += (set.kg ?? 0) * (set.reps ?? 0);
+          }
         }
         final group = muscleGroup(block.muscle);
         week.hardSetsByMuscle[group] = (week.hardSetsByMuscle[group] ?? 0) + 1;
@@ -77,7 +83,11 @@ class ExerciseRecords {
   String name;
   final TrackingType type;
 
-  /// Heaviest load (weighted) or heaviest added load (bodyweight).
+  /// Longest hold (timed) and farthest carry (distance).
+  int? maxSeconds;
+  double? maxMeters;
+
+  /// Heaviest load (weighted, distance) or added load (bodyweight).
   double? maxKg;
   double? best1rmKg;
   double? bestSetVolumeKg;
@@ -88,8 +98,20 @@ class ExerciseRecords {
   int? repsAtMinAssist;
 
   void _add(SetEntry set) {
-    final reps = set.reps!;
     final kg = set.kg ?? 0;
+    if (type == TrackingType.timed) {
+      final seconds = set.seconds ?? 0;
+      if (seconds > (maxSeconds ?? 0)) maxSeconds = seconds;
+      return;
+    }
+    if (type == TrackingType.distance) {
+      final meters = set.meters ?? 0;
+      if (meters > (maxMeters ?? 0)) maxMeters = meters;
+      if (kg > (maxKg ?? 0)) maxKg = kg;
+      return;
+    }
+    final reps = set.reps ?? 0;
+    if (reps <= 0) return;
     if (maxReps == null || reps > maxReps!) maxReps = reps;
     if (type == TrackingType.assisted) {
       if (set.kg == null) return;
@@ -163,4 +185,42 @@ Map<String, double> sevenDayAverage(Iterable<BodyEntry> entries) {
         window.fold(0.0, (sum, e) => sum + e.weightKg!) / window.length;
   }
   return out;
+}
+
+/// The first unticked set after [current] in workout order, wrapping to the
+/// start. With no [current] it is the first one. Null when all are ticked.
+SetEntry? nextOpenSet(List<ExerciseBlock> blocks, SetEntry? current) {
+  final sets = [for (final block in blocks) ...block.sets];
+  final from = sets.indexWhere((s) => identical(s, current));
+  for (var n = 1; n <= sets.length; n++) {
+    final set = sets[(from + n) % sets.length];
+    if (!set.done) return set;
+  }
+  return null;
+}
+
+/// The values to offer for the empty fields of the [index]th set: those of
+/// [last] time's matching set, else of the nearest set above of the same kind.
+SetEntry suggestion(List<SetEntry> sets, int index, SetEntry? last) {
+  final warmup = sets[index].warmup;
+  final above = [
+    for (final s in sets.take(index))
+      if (s.warmup == warmup) s,
+  ].reversed;
+  T? first<T extends Object>(T? Function(SetEntry) value) =>
+      (last == null ? null : value(last)) ??
+      above.map(value).nonNulls.firstOrNull;
+  return SetEntry(
+    warmup: warmup,
+    reps: first((s) => s.reps),
+    kg: first((s) => s.kg),
+    seconds: first((s) => s.seconds),
+    meters: first((s) => s.meters),
+  );
+}
+
+/// The hold to aim for in a target such as "3 × 40 s · rest 1 min".
+int? targetSeconds(String? target) {
+  final match = RegExp(r'× (\d+) s\b').firstMatch(target ?? '');
+  return match == null ? null : int.parse(match.group(1)!);
 }

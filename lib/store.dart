@@ -7,9 +7,10 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
+import 'plan.dart';
 import 'stats.dart';
 
-const schemaVersion = 1;
+const schemaVersion = 2;
 
 /// All data lives under users/{uid}. Writes are never awaited: offline, a
 /// Firestore write only completes once the server has it, while the local
@@ -172,6 +173,19 @@ class Store extends ChangeNotifier {
       _send(_doc('routines', r.id).set(_stamped(r.toMap())));
 
   void deleteRoutine(Routine r) => _send(_doc('routines', r.id).delete());
+
+  /// Adds the plan's routines that are missing, so that adding twice does not
+  /// overwrite changes made to them. Returns how many were added.
+  Future<int> addPlan() async {
+    final json = await rootBundle.loadString('assets/plan.json');
+    final have = {for (final r in routines) r.id};
+    final missing = [
+      for (final r in planRoutines(json, _seeded))
+        if (!have.contains(r.id)) r,
+    ];
+    missing.forEach(saveRoutine);
+    return missing.length;
+  }
 
   void saveExercise(Exercise e) =>
       _send(_doc('exercises', e.id).set(_stamped(e.toMap())));

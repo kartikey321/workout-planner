@@ -1,6 +1,7 @@
 // Plain data classes. No Firebase imports, so stats can be unit tested.
 
-enum TrackingType { weighted, bodyweight, assisted }
+/// [timed] sets are measured in seconds and [distance] sets in metres carried.
+enum TrackingType { weighted, bodyweight, assisted, timed, distance }
 
 TrackingType _type(Object? v) =>
     TrackingType.values.asNameMap()[v] ?? TrackingType.weighted;
@@ -78,21 +79,40 @@ class Exercise {
 /// One set. [kg] is the load for weighted, the added load for bodyweight and
 /// the assistance (positive) for assisted exercises.
 class SetEntry {
-  SetEntry({this.reps, this.kg, this.warmup = false, this.done = false});
+  SetEntry({
+    this.reps,
+    this.kg,
+    this.seconds,
+    this.meters,
+    this.warmup = false,
+    this.done = false,
+  });
 
   int? reps;
   double? kg;
+  int? seconds;
+  double? meters;
   bool warmup;
 
   /// Ticked in the workout screen. Only ticked sets are saved.
   bool done;
 
   /// A completed, non-warm-up set.
-  bool get isHard => !warmup && (reps ?? 0) > 0;
+  bool get isHard =>
+      !warmup && ((reps ?? 0) > 0 || (seconds ?? 0) > 0 || (meters ?? 0) > 0);
+
+  /// What a set of [type] is counted in: reps, seconds or metres.
+  num? amount(TrackingType type) => switch (type) {
+    TrackingType.timed => seconds,
+    TrackingType.distance => meters,
+    _ => reps,
+  };
 
   factory SetEntry.fromMap(Map<String, dynamic> m) => SetEntry(
     reps: (m['reps'] as num?)?.toInt(),
     kg: (m['kg'] as num?)?.toDouble(),
+    seconds: (m['seconds'] as num?)?.toInt(),
+    meters: (m['meters'] as num?)?.toDouble(),
     warmup: m['warmup'] as bool? ?? false,
     done: m['done'] as bool? ?? false,
   );
@@ -100,12 +120,20 @@ class SetEntry {
   Map<String, dynamic> toMap({bool withDone = false}) => {
     'reps': reps,
     'kg': kg,
+    if (seconds != null) 'seconds': seconds,
+    if (meters != null) 'meters': meters,
     'warmup': warmup,
     if (withDone) 'done': done,
   };
 
-  SetEntry copy({bool? done}) =>
-      SetEntry(reps: reps, kg: kg, warmup: warmup, done: done ?? this.done);
+  SetEntry copy({bool? done}) => SetEntry(
+    reps: reps,
+    kg: kg,
+    seconds: seconds,
+    meters: meters,
+    warmup: warmup,
+    done: done ?? this.done,
+  );
 }
 
 /// An exercise inside a workout or routine. Name, type and muscle are copied
@@ -117,7 +145,11 @@ class ExerciseBlock {
     required this.type,
     required this.muscle,
     required this.sets,
+    this.target,
   });
+
+  /// What to aim for, such as "3 × 6–10 · rest 2 min". Set on routines.
+  String? target;
 
   final String exerciseId;
   final String name;
@@ -139,9 +171,11 @@ class ExerciseBlock {
     type: _type(m['type']),
     muscle: m['muscle'] as String? ?? '',
     sets: _maps(m['sets']).map(SetEntry.fromMap).toList(),
+    target: m['target'] as String?,
   );
 
   Map<String, dynamic> toMap({bool withDone = false}) => {
+    if (target != null && target!.isNotEmpty) 'target': target,
     'exerciseId': exerciseId,
     'name': name,
     'type': type.name,
@@ -155,6 +189,7 @@ class ExerciseBlock {
     type: type,
     muscle: muscle,
     sets: [for (final s in sets) s.copy(done: done)],
+    target: target,
   );
 }
 

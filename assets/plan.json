@@ -1,0 +1,135 @@
+[
+ {
+  "id": "plan_push",
+  "name": "Push",
+  "exercises": [
+   {
+    "id": "Barbell_Bench_Press_-_Medium_Grip",
+    "sets": 3,
+    "target": "3 × 6–10 · rest 2–3 min"
+   },
+   {
+    "id": "Incline_Dumbbell_Press",
+    "sets": 3,
+    "target": "3 × 8–12 · rest 2 min"
+   },
+   {
+    "id": "Dumbbell_Shoulder_Press",
+    "sets": 3,
+    "target": "3 × 8–10 · rest 2 min"
+   },
+   {
+    "id": "Side_Lateral_Raise",
+    "sets": 3,
+    "target": "3 × 12–15 · rest 60–90 s"
+   },
+   {
+    "id": "Triceps_Pushdown",
+    "sets": 3,
+    "target": "3 × 10–12 · rest 60–90 s"
+   },
+   {
+    "id": "Plank",
+    "sets": 3,
+    "target": "Core · 3 × 40 s · rest 1 min"
+   },
+   {
+    "id": "Side_Bridge",
+    "sets": 4,
+    "target": "Core · 2 × 25 s each side · rest 1 min"
+   },
+   {
+    "id": "Hanging_Knee_Raise",
+    "sets": 3,
+    "target": "Core · 3 × 8–12 · rest 1 min"
+   },
+   {
+    "id": "Farmers_Walk",
+    "sets": 3,
+    "target": "Core · 3 × 30 m · a dumbbell in each hand"
+   }
+  ]
+ },
+ {
+  "id": "plan_pull",
+  "name": "Pull",
+  "exercises": [
+   {
+    "id": "Pullups",
+    "sets": 1,
+    "target": "First, while fresh · one max attempt"
+   },
+   {
+    "id": "Wide-Grip_Lat_Pulldown",
+    "sets": 3,
+    "target": "3 × 6–8 · to the upper chest · rest 2–3 min"
+   },
+   {
+    "id": "Seated_Cable_Rows",
+    "sets": 3,
+    "target": "3 × 8–10 · rest 2–3 min"
+   },
+   {
+    "id": "Face_Pull",
+    "sets": 3,
+    "target": "3 × 12–15 · rest 60–90 s"
+   },
+   {
+    "id": "EZ-Bar_Curl",
+    "sets": 3,
+    "target": "3 × 8–12 · rest 60–90 s"
+   },
+   {
+    "id": "Hammer_Curls",
+    "sets": 2,
+    "target": "2 × 10–12 · rest 60–90 s"
+   },
+   {
+    "id": "Band_Assisted_Pull-Up",
+    "sets": 3,
+    "target": "3 × 4–5 clean reps · rest 2 min"
+   },
+   {
+    "id": "Negative_Pull-Up",
+    "sets": 3,
+    "target": "3 × 3 · jump up, 5 s down · rest 2 min"
+   },
+   {
+    "id": "Dead_Hang",
+    "sets": 3,
+    "target": "3 × 30 s · rest 1 min"
+   }
+  ]
+ },
+ {
+  "id": "plan_legs",
+  "name": "Legs",
+  "exercises": [
+   {
+    "id": "Leg_Press",
+    "sets": 3,
+    "target": "3 × 6–10 · rest 2–3 min"
+   },
+   {
+    "id": "Romanian_Deadlift",
+    "sets": 3,
+    "target": "3 × 8–10 · rest 2–3 min"
+   },
+   {
+    "id": "Lying_Leg_Curls",
+    "sets": 3,
+    "target": "3 × 10–12 · rest 60–90 s"
+   },
+   {
+    "id": "Leg_Extensions",
+    "sets": 2,
+    "target": "2 × 12–15 · rest 60–90 s"
+   },
+   {
+    "id": "Standing_Calf_Raises",
+    "sets": 3,
+    "target": "3 × 12–15 · rest 60 s"
+   }
+  ]
+ }
+]
