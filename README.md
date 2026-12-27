@@ -12,6 +12,8 @@ Google via Firebase Auth.
 | `lib/stats.dart` | Weekly totals, records, last performance, 7-day average |
 | `lib/store.dart` | Firestore reads and writes, the in-progress draft, export |
 | `lib/screens/` | UI |
+| `lib/device.dart` | Keep the screen on and vibrate, for the stopwatch |
+| `assets/plan.json` | The Push, Pull and Legs routines behind "Add my plan" |
 | `assets/exercises.json` | Exercise list, built by `tool/gen_exercises.py` |
 | `firestore.rules` | Each user can reach only `users/{their uid}/**` |
 
@@ -20,7 +22,11 @@ Data under `users/{uid}/`: `workouts`, `routines`, `exercises` (custom only),
 (one per date). Stats are derived from the workouts and never stored.
 
 Weeks run Monday to Sunday in Asia/Kolkata. A hard set is a ticked, non-warm-up
-set with at least one rep.
+set with at least one rep, second or metre. Timed and carried sets add nothing
+to reps or volume.
+
+A device still on 1.0.0 reads timed and distance sets as weighted ones, and
+saving an edit there drops the seconds and metres. Update every device.
 
 ## Run
 

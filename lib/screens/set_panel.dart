@@ -154,7 +154,7 @@ class SetPanel extends StatelessWidget {
               ),
               onPressed: onTimerStart,
               icon: const Icon(Icons.timer_outlined),
-              label: const Text('Start timer'),
+              label: const Text('Start'),
             ),
           ),
         ],

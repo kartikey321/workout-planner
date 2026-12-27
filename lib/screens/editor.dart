@@ -65,6 +65,17 @@ class _EditorScreenState extends State<EditorScreen> {
     _selected = _fallbackSelection();
   }
 
+  double _keyboard = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The keyboard takes room from the table, which can hide the set in hand.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    if (keyboard > _keyboard) _showSelected();
+    _keyboard = keyboard;
+  }
+
   @override
   void dispose() {
     if (_timedSet != null) keepScreenOn(false);
