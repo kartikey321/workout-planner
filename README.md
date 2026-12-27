@@ -1,17 +1,59 @@
-# workout
+# Workout
 
-A new Flutter project.
+A personal, offline-first workout tracker for Android. Flutter writes straight
+to Cloud Firestore, whose on-device cache is the offline store. Sign-in is
+Google via Firebase Auth.
 
-## Getting Started
+## Layout
 
-This project is a starting point for a Flutter application.
+| Path | What is in it |
+| --- | --- |
+| `lib/models.dart` | Data classes |
+| `lib/stats.dart` | Weekly totals, records, last performance, 7-day average |
+| `lib/store.dart` | Firestore reads and writes, the in-progress draft, export |
+| `lib/screens/` | UI |
+| `assets/exercises.json` | Exercise list, built by `tool/gen_exercises.py` |
+| `firestore.rules` | Each user can reach only `users/{their uid}/**` |
 
-A few resources to get you started if this is your first Flutter project:
+Data under `users/{uid}/`: `workouts`, `routines`, `exercises` (custom only),
+`lastPerf` (one per exercise, rewritten on every workout change) and `body`
+(one per date). Stats are derived from the workouts and never stored.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Weeks run Monday to Sunday in Asia/Kolkata. A hard set is a ticked, non-warm-up
+set with at least one rep.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Run
+
+```bash
+flutter test
+flutter run                 # against the real project
+flutter build apk --release # signed with this machine's debug key
+```
+
+Against local emulators, with no real account or data involved:
+
+```bash
+firebase emulators:start
+flutter run --dart-define=EMULATOR=true
+```
+
+Use an Android emulator for this (the app looks for the host at `10.0.2.2`), and
+uninstall the app before switching back to the real project so test data does
+not linger in the on-device cache. The installed Firebase CLI 13 runs the
+emulators on Java 17; CLI 16 needs Java 25 for them.
+
+## Firebase
+
+Project `workout-planner-5268e` (Spark plan), Firestore in `asia-south1`.
+
+```bash
+npx -y firebase-tools@latest deploy --only firestore,auth
+```
+
+Google sign-in only works for builds signed with a key whose SHA-1 is registered
+on the Android app (`firebase apps:android:sha:list <appId>`).
+
+## Exercise data
+
+From [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public
+domain (`assets/exercises.LICENSE`). Stretching and cardio are left out.

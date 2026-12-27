@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "180188007225",
+    "project_id": "workout-planner-5268e",
+    "storage_bucket": "workout-planner-5268e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:180188007225:android:9e8675e07f10943ed4f6e8",
+        "android_client_info": {
+          "package_name": "in.mahawarkartikey.workout"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "180188007225-cr8buni087bfp1nc5ro5otvda39vef5u.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "in.mahawarkartikey.workout",
+            "certificate_hash": "7c4880ad51b991b3a338e2a579105bd77785f387"
+          }
+        },
+        {
+          "client_id": "180188007225-oojbtmgd9onp8urhdnnujl8igm436pni.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTl9TBLZEAeWoNoMSRY1sZLIneZwbBOzo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "180188007225-oojbtmgd9onp8urhdnnujl8igm436pni.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
