@@ -18,6 +18,11 @@ DateTime weekStart(DateTime t) {
   return day.subtract(Duration(days: day.weekday - DateTime.monday));
 }
 
+/// When a workout being logged ended. [startedAt] may have been moved to an
+/// earlier date, in which case there is no meaningful end time.
+DateTime finishTime(DateTime startedAt, DateTime now) =>
+    now.difference(startedAt) < const Duration(hours: 24) ? now : startedAt;
+
 String dateKey(DateTime day) => day.toIso8601String().substring(0, 10);
 
 DateTime parseDateKey(String key) => DateTime.parse('${key}T00:00:00Z');

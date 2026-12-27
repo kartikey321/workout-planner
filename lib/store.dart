@@ -141,9 +141,15 @@ class Store extends ChangeNotifier {
   }
 
   void deleteWorkout(Workout workout) {
+    // The copy passed in may have unsaved edits, so the stored workout decides
+    // which exercises need their last performance recomputed.
+    final old = workouts.where((w) => w.id == workout.id).firstOrNull;
     final after = workouts.where((w) => w.id != workout.id).toList();
     final batch = _db.batch()..delete(_doc('workouts', workout.id));
-    _writeLastPerf(batch, workout.exerciseIds, after);
+    _writeLastPerf(batch, {
+      ...?old?.exerciseIds,
+      ...workout.exerciseIds,
+    }, after);
     _send(batch.commit());
   }
 

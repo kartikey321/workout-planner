@@ -155,14 +155,9 @@ class _EditorScreenState extends State<EditorScreen> {
     }
     final name = _name.text.trim();
     final active = _mode == EditorMode.active;
-    var finished = _workout.finishedAt;
-    if (active) {
-      // A draft moved to an earlier date has no meaningful end time.
-      final now = DateTime.now();
-      finished = istDate(now) == istDate(_workout.startedAt)
-          ? now
-          : _workout.startedAt;
-    }
+    final finished = active
+        ? finishTime(_workout.startedAt, DateTime.now())
+        : _workout.finishedAt;
     _store.saveWorkout(
       Workout(
         id: _workout.id,

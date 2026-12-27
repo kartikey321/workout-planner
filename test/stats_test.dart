@@ -78,6 +78,20 @@ void main() {
     });
   });
 
+  group('finish time', () {
+    test('keeps the duration of a session that crosses midnight', () {
+      final start = ist(2026, 8, 3, 23, 30);
+      final now = ist(2026, 8, 4, 0, 20);
+      expect(finishTime(start, now), now);
+    });
+
+    test('is the start time for a workout moved to an earlier date', () {
+      final start = ist(2026, 8, 1, 18);
+      expect(finishTime(start, ist(2026, 8, 3, 19)), start);
+      expect(finishTime(start, ist(2026, 8, 2, 18)), start);
+    });
+  });
+
   group('records', () {
     test('ignore warm-ups and fall back when the best workout is deleted', () {
       final light = workout('a', ist(2026, 8, 3), [
