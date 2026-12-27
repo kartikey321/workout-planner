@@ -47,25 +47,38 @@ jobs:
       - run: flutter test
 
       # v1.2.3 becomes version 1.2.3, build 10203, so newer tags always upgrade.
-      - name: Build APK
+      # One APK holds every CPU type and one is built per type. The -P flag gives
+      # them all the same build number, so a phone can move between them.
+      - name: Build APKs
         run: |
           version="${GITHUB_REF_NAME#v}"
           IFS=. read -r major minor patch <<< "$version"
-          flutter build apk --release \
-            --build-name="$version" \
-            --build-number=$((major * 10000 + minor * 100 + patch))
+          args=(--release --build-name="$version"
+            --build-number=$((major * 10000 + minor * 100 + patch)))
+          out=build/app/outputs/flutter-apk
+          mkdir dist
+
+          flutter build apk "${args[@]}"
+          cp "$out/app-release.apk" "dist/workout-$GITHUB_REF_NAME.apk"
+
+          flutter build apk "${args[@]}" --split-per-abi \
+            -P force-version-code-ignoring-abi=true
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            cp "$out/app-$abi-release.apk" "dist/workout-$GITHUB_REF_NAME-$abi.apk"
+          done
 
       - name: Check the signing key
         run: |
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk |
-            tee certs.txt
-          grep -qi "SHA-1 digest: $SIGNING_SHA1" certs.txt
+          for apk in dist/*.apk; do
+            echo "$apk"
+            "$apksigner" verify --print-certs "$apk" | tee certs.txt
+            grep -qi "SHA-1 digest: $SIGNING_SHA1" certs.txt
+          done
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/app/outputs/flutter-apk/app-release.apk "workout-$GITHUB_REF_NAME.apk"
-          gh release create "$GITHUB_REF_NAME" "workout-$GITHUB_REF_NAME.apk" \
+          gh release create "$GITHUB_REF_NAME" dist/*.apk \
             --title "$GITHUB_REF_NAME" --generate-notes

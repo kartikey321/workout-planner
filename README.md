@@ -44,8 +44,15 @@ emulators on Java 17; CLI 16 needs Java 25 for them.
 
 ## Releases
 
-Pushing a version tag builds the APK on GitHub Actions and attaches it to a
+Pushing a version tag builds the APKs on GitHub Actions and attaches them to a
 release:
+
+| File | For |
+| --- | --- |
+| `workout-v1.0.0.apk` | Any phone (largest) |
+| `workout-v1.0.0-arm64-v8a.apk` | Modern phones |
+| `workout-v1.0.0-armeabi-v7a.apk` | Old 32-bit phones |
+| `workout-v1.0.0-x86_64.apk` | x86 emulators and devices |
 
 ```bash
 git tag v1.0.0
