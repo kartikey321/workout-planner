@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../main.dart';
 import '../models.dart';
 import '../stats.dart';
 
@@ -43,7 +42,10 @@ String setLabel(TrackingType type, SetEntry set) {
     // A band gives help that has no number.
     TrackingType.assisted =>
       kg == null ? '$reps reps' : '−${number(kg)} kg × $reps',
-    TrackingType.timed => '${set.seconds ?? 0} s',
+    TrackingType.timed =>
+      (kg ?? 0) > 0
+          ? '${number(kg!)} kg × ${set.seconds ?? 0} s'
+          : '${set.seconds ?? 0} s',
     TrackingType.distance =>
       '${number(kg ?? 0)} kg × ${number(set.meters ?? 0)} m',
   };
@@ -53,7 +55,7 @@ String kgHeader(TrackingType type) => switch (type) {
   TrackingType.weighted => 'kg',
   TrackingType.bodyweight => '+ kg',
   TrackingType.assisted => 'Assist kg',
-  TrackingType.timed => '',
+  TrackingType.timed => 'kg',
   TrackingType.distance => 'kg',
 };
 
@@ -63,21 +65,6 @@ String amountHeader(TrackingType type) => switch (type) {
   TrackingType.distance => 'm',
   _ => 'Reps',
 };
-
-/// Adds the starting routines and says what happened.
-Future<void> addPlan(BuildContext context) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final added = await StoreScope.read(context).addPlan();
-  messenger.showSnackBar(
-    SnackBar(
-      content: Text(
-        added == 0
-            ? 'Your plan is already in Routines.'
-            : 'Added $added ${added == 1 ? 'routine' : 'routines'}.',
-      ),
-    ),
-  );
-}
 
 Future<bool> confirm(
   BuildContext context,

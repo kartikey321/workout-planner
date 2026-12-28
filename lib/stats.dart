@@ -102,6 +102,7 @@ class ExerciseRecords {
     if (type == TrackingType.timed) {
       final seconds = set.seconds ?? 0;
       if (seconds > (maxSeconds ?? 0)) maxSeconds = seconds;
+      if (kg > (maxKg ?? 0)) maxKg = kg;
       return;
     }
     if (type == TrackingType.distance) {
@@ -159,13 +160,19 @@ LastPerf? lastPerfFor(String exerciseId, Iterable<Workout> workouts) {
     if (latest == null || w.startedAt.isAfter(latest.startedAt)) latest = w;
   }
   if (latest == null) return null;
+  final blocks = [
+    for (final block in latest.exercises)
+      if (block.exerciseId == exerciseId) block,
+  ];
+  final notes = [
+    for (final block in blocks)
+      if ((block.note ?? '').isNotEmpty) block.note!,
+  ];
   return LastPerf(
     workoutId: latest.id,
     date: latest.startedAt,
-    sets: [
-      for (final block in latest.exercises)
-        if (block.exerciseId == exerciseId) ...block.sets,
-    ],
+    sets: [for (final block in blocks) ...block.sets],
+    note: notes.isEmpty ? null : notes.join(' · '),
   );
 }
 

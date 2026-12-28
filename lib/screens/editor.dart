@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../device.dart';
@@ -7,6 +8,7 @@ import '../stats.dart';
 import '../store.dart';
 import 'common.dart';
 import 'exercise_picker.dart';
+import 'reorder.dart';
 import 'set_panel.dart';
 
 enum EditorMode {
@@ -67,13 +69,16 @@ class _EditorScreenState extends State<EditorScreen> {
 
   double _keyboard = 0;
 
+  /// Whether a note or a target is being typed, up among the sets.
+  bool _typingInTable = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // The keyboard takes room from the table, which can hide the set in hand.
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    // Not in a routine, where the keyboard may be for a field in the table.
-    if (keyboard > _keyboard && _mode != EditorMode.routine) _showSelected();
+    // Unless the keyboard is for a field in the table, which must stay put.
+    if (keyboard > _keyboard && !_typingInTable) _showSelected();
     _keyboard = keyboard;
   }
 
@@ -151,6 +156,23 @@ class _EditorScreenState extends State<EditorScreen> {
         );
       }
     });
+  }
+
+  Future<void> _reorder() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final order = await showReorderSheet(
+      context,
+      title: 'Reorder exercises',
+      items: _workout.exercises,
+      label: (e) => e.name,
+    );
+    if (!mounted || listEquals(order, _workout.exercises)) return;
+    _change(
+      () => _workout.exercises
+        ..clear()
+        ..addAll(order),
+    );
+    _showSelected();
   }
 
   Future<void> _addExercise() async {
@@ -357,6 +379,7 @@ class _EditorScreenState extends State<EditorScreen> {
                 type: block.type,
                 muscle: block.muscle,
                 target: block.target,
+                note: block.note?.trim(),
                 sets: block.sets.where((s) => s.done).toList(),
               ),
         ],
@@ -419,25 +442,36 @@ class _EditorScreenState extends State<EditorScreen> {
           children: [
             Expanded(
               // Not a ListView: every row must exist to be scrolled to.
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final block in _workout.exercises)
-                      _block(theme, block),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
-                      child: OutlinedButton(
-                        onPressed: _addExercise,
-                        child: const Text('Add exercise'),
+              child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onFocusChange: (focused) =>
+                    setState(() => _typingInTable = focused),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final block in _workout.exercises)
+                        _block(theme, block),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
+                        child: OutlinedButton(
+                          onPressed: _addExercise,
+                          child: const Text('Add exercise'),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-            if (selected != null) _panel(selected.$1, selected.$2),
+            // Typing above needs the room, and the panel is for sets. The field
+            // keeps focus when Back hides the keyboard, so check both.
+            if (selected != null &&
+                !(_typingInTable &&
+                    MediaQuery.viewInsetsOf(context).bottom > 0))
+              _panel(selected.$1, selected.$2),
           ],
         ),
       ),
@@ -502,6 +536,13 @@ class _EditorScreenState extends State<EditorScreen> {
           child: Row(
             children: [
               Expanded(child: SectionTitle(block.name)),
+              if (_workout.exercises.length > 1)
+                IconButton(
+                  icon: const Icon(Icons.swap_vert, size: 20),
+                  color: theme.colorScheme.onSurfaceVariant,
+                  tooltip: 'Reorder exercises',
+                  onPressed: _reorder,
+                ),
               IconButton(
                 icon: const Icon(Icons.close, size: 20),
                 color: theme.colorScheme.onSurfaceVariant,
@@ -528,6 +569,32 @@ class _EditorScreenState extends State<EditorScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
             child: Text(block.target!, style: header),
+          ),
+        if (_mode != EditorMode.routine)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: TextFormField(
+              initialValue: block.note,
+              minLines: 1,
+              maxLines: 3,
+              textCapitalization: TextCapitalization.sentences,
+              style: theme.textTheme.bodyMedium,
+              decoration: InputDecoration(
+                isCollapsed: true,
+                border: InputBorder.none,
+                // Last time's note shows until something is typed.
+                hintText: previous?.note == null
+                    ? 'Add note'
+                    : 'Last note: ${previous!.note}',
+                hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                hintMaxLines: 3,
+              ),
+              onTapOutside: (_) =>
+                  FocusManager.instance.primaryFocus?.unfocus(),
+              onChanged: (v) => _change(() => block.note = v),
+            ),
           ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -588,8 +655,6 @@ class _EditorScreenState extends State<EditorScreen> {
     final amber = theme.brightness == Brightness.light
         ? const Color(0xFF9A5B00)
         : const Color(0xFFFFB95C);
-    // A timed set has no weight column.
-    final weighed = block.type != TrackingType.timed;
     final suggested = _suggested(block, index);
     final kg = set.kg ?? suggested.kg;
     final amount = set.amount(block.type) ?? suggested.amount(block.type);
@@ -661,11 +726,7 @@ class _EditorScreenState extends State<EditorScreen> {
                           width: _kgWidth,
                           child: Center(
                             child: Text(
-                              !weighed
-                                  ? ''
-                                  : kg == null
-                                  ? '–'
-                                  : number(kg),
+                              kg == null ? '–' : number(kg),
                               style: set.kg == null ? hint : value,
                             ),
                           ),

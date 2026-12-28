@@ -73,13 +73,8 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Text(_titles[_tab]),
         actions: [
           PopupMenuButton<String>(
-            onSelected: (v) => switch (v) {
-              'plan' => addPlan(context),
-              'export' => _export(),
-              _ => _signOut(),
-            },
+            onSelected: (v) => v == 'export' ? _export() : _signOut(),
             itemBuilder: (_) => const [
-              PopupMenuItem(value: 'plan', child: Text('Add my plan')),
               PopupMenuItem(value: 'export', child: Text('Export JSON')),
               PopupMenuItem(value: 'signOut', child: Text('Sign out')),
             ],

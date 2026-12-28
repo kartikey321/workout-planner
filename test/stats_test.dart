@@ -1,9 +1,5 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workout/models.dart';
-import 'package:workout/plan.dart';
 import 'package:workout/stats.dart';
 
 Workout workout(
@@ -264,23 +260,19 @@ void main() {
     });
   });
 
-  test('the bundled plan only uses exercises that exist', () {
-    final exercises = [
-      for (final m in jsonDecode(
-        File('assets/exercises.json').readAsStringSync(),
-      ) as List)
-        Exercise.fromMap(m as Map<String, dynamic>),
-    ];
-    final plan = planRoutines(
-      File('assets/plan.json').readAsStringSync(),
-      exercises,
-    );
-    expect(plan.map((r) => r.name), ['Push', 'Pull', 'Legs']);
-    final push = plan.first.exercises;
-    expect(push.first.sets.length, 3);
-    final plank = push.firstWhere((e) => e.exerciseId == 'Plank');
-    expect(plank.type, TrackingType.timed);
-    expect(plank.target, contains('40 s'));
+  test('routines follow their saved order, then their names', () {
+    Routine routine(String name, [int? order]) =>
+        Routine(id: name, name: name, exercises: [], order: order);
+    final list = [
+      routine('new'),
+      routine('Legs', 2),
+      routine('Arms'),
+      routine('Push', 0),
+      routine('Pull', 1),
+    ]..sort(compareRoutines);
+    expect(list.map((r) => r.name), ['Push', 'Pull', 'Legs', 'Arms', 'new']);
+    expect(Routine.fromMap('a', routine('a', 3).toMap()).order, 3);
+    expect(routine('a').toMap().containsKey('order'), isFalse);
   });
 
   group('suggested values', () {
@@ -311,5 +303,32 @@ void main() {
     expect(targetSeconds('2 × 25 s each side · rest 1 min'), 25);
     expect(targetSeconds('3 × 12–15 · rest 60–90 s'), isNull);
     expect(targetSeconds(null), isNull);
+  });
+
+  test('a weighted hold keeps its weight as a record', () {
+    final best = records([
+      workout(
+        'a',
+        ist(2026, 8, 3),
+        [SetEntry(kg: 20, seconds: 40, done: true)],
+        type: TrackingType.timed,
+        exerciseId: 'carry',
+      ),
+    ]);
+    expect(best['carry']!.maxSeconds, 40);
+    expect(best['carry']!.maxKg, 20);
+  });
+
+  test('notes are kept, and shown with last time', () {
+    final logged = workout('a', ist(2026, 8, 3), [
+      SetEntry(kg: 60, reps: 8, done: true),
+    ], exerciseId: 'bench');
+    logged.exercises.single.note = 'Seat at 4';
+    final back = ExerciseBlock.fromMap(logged.exercises.single.copy().toMap());
+    expect(back.note, 'Seat at 4');
+
+    final perf = lastPerfFor('bench', [logged])!;
+    expect(perf.note, 'Seat at 4');
+    expect(LastPerf.fromMap({...perf.toMap()}).note, 'Seat at 4');
   });
 }

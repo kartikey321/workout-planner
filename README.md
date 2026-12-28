@@ -13,7 +13,6 @@ Google via Firebase Auth.
 | `lib/store.dart` | Firestore reads and writes, the in-progress draft, export |
 | `lib/screens/` | UI |
 | `lib/device.dart` | Keep the screen on and vibrate, for the stopwatch |
-| `assets/plan.json` | The Push, Pull and Legs routines behind "Add my plan" |
 | `assets/exercises.json` | Exercise list, built by `tool/gen_exercises.py` |
 | `firestore.rules` | Each user can reach only `users/{their uid}/**` |
 

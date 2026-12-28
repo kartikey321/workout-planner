@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
@@ -7,7 +8,6 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
-import 'plan.dart';
 import 'stats.dart';
 
 const schemaVersion = 2;
@@ -24,7 +24,7 @@ class Store extends ChangeNotifier {
     });
     _listen('routines', (docs) {
       routines = [for (final d in docs) Routine.fromMap(d.id, d.data())]
-        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        ..sort(compareRoutines);
     });
     _listen('exercises', (docs) {
       _custom = [
@@ -169,34 +169,29 @@ class Store extends ChangeNotifier {
     }
   }
 
-  void saveRoutine(Routine r) =>
-      _send(_doc('routines', r.id).set(_stamped(r.toMap())));
+  /// The whole document is replaced, so an existing routine keeps its place
+  /// and a new one goes after the placed ones.
+  void saveRoutine(Routine r) {
+    final old = routines.where((x) => x.id == r.id).firstOrNull;
+    final last = routines.map((x) => x.order).nonNulls.fold(-1, max);
+    r.order ??= old != null
+        ? old.order
+        : last < 0
+        ? null
+        : last + 1;
+    _send(_doc('routines', r.id).set(_stamped(r.toMap())));
+  }
+
+  /// Saves the places of [ordered], leaving the rest of each routine alone.
+  void reorderRoutines(List<Routine> ordered) {
+    final batch = _db.batch();
+    for (final (index, r) in ordered.indexed) {
+      batch.update(_doc('routines', r.id), _stamped({'order': index}));
+    }
+    _send(batch.commit());
+  }
 
   void deleteRoutine(Routine r) => _send(_doc('routines', r.id).delete());
-
-  /// Adds the plan's routines that are missing, so that adding twice does not
-  /// overwrite changes made to them. Returns how many were added.
-  Future<int> addPlan() async {
-    final json = await rootBundle.loadString('assets/plan.json');
-    final have = {for (final r in routines) r.id};
-    // Just after a reinstall the list here can be empty while the server
-    // already has the routines, so ask it before writing over them.
-    try {
-      final stored = await _root
-          .collection('routines')
-          .get()
-          .timeout(const Duration(seconds: 5));
-      have.addAll(stored.docs.map((d) => d.id));
-    } catch (_) {
-      // Offline: go by what is here.
-    }
-    final missing = [
-      for (final r in planRoutines(json, _seeded))
-        if (!have.contains(r.id)) r,
-    ];
-    missing.forEach(saveRoutine);
-    return missing.length;
-  }
 
   void saveExercise(Exercise e) =>
       _send(_doc('exercises', e.id).set(_stamped(e.toMap())));

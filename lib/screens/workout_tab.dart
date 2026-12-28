@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
 import '../models.dart';
 import 'common.dart';
 import 'editor.dart';
+import 'reorder.dart';
 
 class WorkoutTab extends StatelessWidget {
   const WorkoutTab({super.key});
@@ -44,6 +46,18 @@ class WorkoutTab extends StatelessWidget {
     store.saveDraft(workout);
     store.draftChanged();
     await _open(context, EditorMode.active, workout);
+  }
+
+  Future<void> _reorder(BuildContext context) async {
+    final store = StoreScope.read(context);
+    final before = store.routines;
+    final order = await showReorderSheet(
+      context,
+      title: 'Reorder routines',
+      items: before,
+      label: (r) => r.name,
+    );
+    if (!listEquals(order, before)) store.reorderRoutines(order);
   }
 
   /// Routines reuse the workout editor, so wrap one in a throwaway workout.
@@ -104,6 +118,13 @@ class WorkoutTab extends StatelessWidget {
           child: Row(
             children: [
               const Expanded(child: SectionTitle('Routines')),
+              if (store.routines.length > 1)
+                IconButton(
+                  icon: const Icon(Icons.swap_vert, size: 20),
+                  color: colors.onSurfaceVariant,
+                  tooltip: 'Reorder routines',
+                  onPressed: () => _reorder(context),
+                ),
               TextButton(
                 onPressed: () => _editRoutine(context),
                 child: const Text('New routine'),
@@ -111,7 +132,7 @@ class WorkoutTab extends StatelessWidget {
             ],
           ),
         ),
-        if (store.routines.isEmpty) ...[
+        if (store.routines.isEmpty)
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
@@ -119,14 +140,6 @@ class WorkoutTab extends StatelessWidget {
               style: TextStyle(color: colors.onSurfaceVariant),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: OutlinedButton(
-              onPressed: () => addPlan(context),
-              child: const Text('Add my plan'),
-            ),
-          ),
-        ],
         for (final routine in store.routines) ...[
           ListTile(
             title: Text(routine.name),

@@ -147,9 +147,10 @@ class _StatsTabState extends State<StatsTab> {
   }
 
   String _describe(ExerciseRecords r) => [
-    if (r.type == TrackingType.timed)
-      'Longest ${r.maxSeconds ?? 0} s'
-    else if (r.type == TrackingType.distance) ...[
+    if (r.type == TrackingType.timed) ...[
+      'Longest ${r.maxSeconds ?? 0} s',
+      if (r.maxKg != null) 'Heaviest ${number(r.maxKg!)} kg',
+    ] else if (r.type == TrackingType.distance) ...[
       if (r.maxKg != null) 'Heaviest ${number(r.maxKg!)} kg',
       'Farthest ${number(r.maxMeters ?? 0)} m',
     ] else if (r.type == TrackingType.assisted) ...[

@@ -140,36 +140,52 @@ class SetPanel extends StatelessWidget {
       );
     }
     return switch (type) {
-      TrackingType.timed when onTimerStart == null => _seconds(),
-      TrackingType.timed => Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(flex: 6, child: _seconds()),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 5,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(56),
-              ),
-              onPressed: onTimerStart,
-              icon: const Icon(Icons.timer_outlined),
-              label: const Text('Start'),
-            ),
-          ),
-        ],
-      ),
+      TrackingType.timed => _pair(_kg(), _seconds()),
       TrackingType.distance => _pair(_kg(), _meters()),
       _ => _pair(_kg(), _reps()),
     };
+  }
+
+  /// The main button, with the stopwatch beside it for a timed set.
+  Widget _actions(ThemeData theme) {
+    final running = timerStart != null;
+    final label = running ? 'Stop' : action;
+    final startable =
+        !running && type == TrackingType.timed && onTimerStart != null;
+    final main = label == null
+        ? null
+        : FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              textStyle: theme.textTheme.titleMedium,
+            ),
+            onPressed: running ? onTimerStop : onAction,
+            child: Text(label),
+          );
+    if (!startable) return main ?? const SizedBox.shrink();
+    final start = OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        textStyle: theme.textTheme.titleMedium,
+      ),
+      onPressed: onTimerStart,
+      icon: const Icon(Icons.timer_outlined),
+      label: const Text('Start'),
+    );
+    if (main == null) return start;
+    return Row(
+      children: [
+        Expanded(flex: 4, child: start),
+        const SizedBox(width: 8),
+        Expanded(flex: 5, child: main),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final running = timerStart != null;
-    final label = running ? 'Stop' : action;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.surface,
@@ -218,17 +234,8 @@ class SetPanel extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: _inputHeight),
                 child: _inputs(),
               ),
-              if (label != null) ...[
-                const SizedBox(height: 8),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    textStyle: theme.textTheme.titleMedium,
-                  ),
-                  onPressed: running ? onTimerStop : onAction,
-                  child: Text(label),
-                ),
-              ],
+              const SizedBox(height: 8),
+              _actions(theme),
             ],
           ),
         ),

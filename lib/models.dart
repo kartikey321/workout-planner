@@ -146,10 +146,14 @@ class ExerciseBlock {
     required this.muscle,
     required this.sets,
     this.target,
+    this.note,
   });
 
   /// What to aim for, such as "3 × 6–10 · rest 2 min". Set on routines.
   String? target;
+
+  /// Anything worth remembering about this session of the exercise.
+  String? note;
 
   final String exerciseId;
   final String name;
@@ -172,10 +176,12 @@ class ExerciseBlock {
     muscle: m['muscle'] as String? ?? '',
     sets: _maps(m['sets']).map(SetEntry.fromMap).toList(),
     target: m['target'] as String?,
+    note: m['note'] as String?,
   );
 
   Map<String, dynamic> toMap({bool withDone = false}) => {
     if (target != null && target!.isNotEmpty) 'target': target,
+    if (note != null && note!.isNotEmpty) 'note': note,
     'exerciseId': exerciseId,
     'name': name,
     'type': type.name,
@@ -190,6 +196,7 @@ class ExerciseBlock {
     muscle: muscle,
     sets: [for (final s in sets) s.copy(done: done)],
     target: target,
+    note: note,
   );
 }
 
@@ -232,7 +239,15 @@ class Workout {
 }
 
 class Routine {
-  Routine({required this.id, required this.name, required this.exercises});
+  Routine({
+    required this.id,
+    required this.name,
+    required this.exercises,
+    this.order,
+  });
+
+  /// Place in the list. Null until the routines are first reordered.
+  int? order;
 
   final String id;
   String name;
@@ -242,31 +257,52 @@ class Routine {
     id: id,
     name: m['name'] as String? ?? 'Routine',
     exercises: _maps(m['exercises']).map(ExerciseBlock.fromMap).toList(),
+    order: (m['order'] as num?)?.toInt(),
   );
 
   Map<String, dynamic> toMap() => {
     'name': name,
+    if (order != null) 'order': order,
     'exercises': [for (final e in exercises) e.toMap()],
   };
 }
 
+/// Placed routines first, in their order; the rest after them by name.
+int compareRoutines(Routine a, Routine b) {
+  final x = a.order, y = b.order;
+  if (x != y) {
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return x - y;
+  }
+  return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+}
+
 /// The sets done for an exercise the last time it was trained.
 class LastPerf {
-  LastPerf({required this.workoutId, required this.date, required this.sets});
+  LastPerf({
+    required this.workoutId,
+    required this.date,
+    required this.sets,
+    this.note,
+  });
 
   final String workoutId;
   final DateTime date;
   final List<SetEntry> sets;
+  final String? note;
 
   factory LastPerf.fromMap(Map<String, dynamic> m) => LastPerf(
     workoutId: m['workoutId'] as String,
     date: readDate(m['date']),
     sets: _maps(m['sets']).map(SetEntry.fromMap).toList(),
+    note: m['note'] as String?,
   );
 
   Map<String, dynamic> toMap() => {
     'workoutId': workoutId,
     'date': date,
+    if (note != null) 'note': note,
     'sets': [for (final s in sets) s.toMap()],
   };
 
